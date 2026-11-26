@@ -1,6 +1,11 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { registerUser } from "../services/api";
 
 function Register() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -9,6 +14,8 @@ function Register() {
   });
 
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -22,40 +29,35 @@ function Register() {
 
     if (formData.password !== formData.confirmPassword) {
       setMessage("Passwords do not match");
+      setIsError(true);
       return;
     }
 
+    setLoading(true);
+    setMessage("");
+
     try {
-      const response = await fetch("http://localhost:5000/api/auth/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          password: formData.password,
-        }),
+      await registerUser({
+        name: formData.name,
+        email: formData.email,
+        password: formData.password,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        setMessage(data.message);
-        return;
-      }
-
       setMessage("Account created successfully!");
-      
+      setIsError(false);
       setFormData({
         name: "",
         email: "",
         password: "",
         confirmPassword: "",
       });
+      window.setTimeout(() => navigate("/login", { state: location.state }), 700);
     } catch (error) {
       console.error(error);
-      setMessage("Unable to connect to server");
+      setMessage(error.message || "Unable to connect to server");
+      setIsError(true);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -77,6 +79,7 @@ function Register() {
             <input
               name="name"
               type="text"
+              maxLength="80"
               value={formData.name}
               onChange={handleChange}
               placeholder="Enter your full name"
@@ -92,6 +95,7 @@ function Register() {
             <input
               name="email"
               type="email"
+              autoComplete="email"
               value={formData.email}
               onChange={handleChange}
               placeholder="Enter your email"
@@ -107,6 +111,8 @@ function Register() {
             <input
               name="password"
               type="password"
+              minLength="8"
+              autoComplete="new-password"
               value={formData.password}
               onChange={handleChange}
               placeholder="Create password"
@@ -122,6 +128,8 @@ function Register() {
             <input
               name="confirmPassword"
               type="password"
+              minLength="8"
+              autoComplete="new-password"
               value={formData.confirmPassword}
               onChange={handleChange}
               placeholder="Confirm password"
@@ -130,17 +138,22 @@ function Register() {
           </div>
 
           {message && (
-            <p className="text-center text-green-400">
+            <p className={isError ? "text-center text-red-400" : "text-center text-green-400"}>
               {message}
             </p>
           )}
 
           <button
             type="submit"
+            disabled={loading}
             className="w-full bg-green-400 text-black py-3 rounded-xl font-semibold hover:bg-green-300 transition"
           >
-            Create Account
+            {loading ? "Creating account..." : "Create Account"}
           </button>
+          <p className="text-center text-gray-400">
+            Already have an account?{" "}
+            <Link to="/login" state={location.state} className="text-green-400 transition hover:text-green-300">Log in</Link>
+          </p>
 
         </form>
       </div>

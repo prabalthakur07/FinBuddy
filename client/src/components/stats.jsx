@@ -1,24 +1,30 @@
+import { Link } from "react-router-dom";
+
 function Stats() {
 
   const stats = [
     {
-      number: "AI Powered",
-      title: "Smart Financial Insights",
+      number: "Track",
+      title: "Daily expenses",
+      path: "/expense",
     },
 
     {
-      number: "24/7",
-      title: "Expense Monitoring",
+      number: "Save",
+      title: "Goals that grow",
+      path: "/goals",
     },
 
     {
-      number: "100+",
-      title: "Government Schemes",
+      number: "Learn",
+      title: "Official schemes",
+      path: "/schemes",
     },
 
     {
-      number: "Secure",
-      title: "User Data Protection",
+      number: "Review",
+      title: "Monthly activity",
+      path: "/dashboard",
     },
   ];
 
@@ -43,10 +49,11 @@ function Stats() {
         {/* Cards */}
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
 
-          {stats.map((item, index) => (
-            <div
-              key={index}
-              className="bg-gray-900 p-8 rounded-2xl text-center border border-gray-800 hover:border-green-400 hover:-translate-y-2 transition duration-300"
+          {stats.map((item) => (
+            <Link
+              key={item.title}
+              to={item.path}
+              className="motion-card block rounded-2xl border border-gray-800 bg-gray-900 p-8 text-center"
             >
 
               <h2 className="text-3xl font-bold text-green-400 mb-4">
@@ -57,7 +64,7 @@ function Stats() {
                 {item.title}
               </p>
 
-            </div>
+            </Link>
           ))}
 
         </div>

@@ -1,75 +1,53 @@
+import { Link } from "react-router-dom";
+
 function Hero() {
+  const isLoggedIn = Boolean(localStorage.getItem("token"));
+
   return (
-    <section className="text-white min-h-[90vh] flex items-center">
-
-      <div className="max-w-7xl mx-auto px-8 grid md:grid-cols-2 gap-12 items-center">
-
-        {/* Left Content */}
+    <section className="flex min-h-[78vh] items-center text-white">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-16 md:grid-cols-2 md:px-8">
         <div>
-
-          <h1 className="text-5xl md:text-7xl font-bold leading-tight">
-            Smart Expense <br />
-            & Savings <span className="text-green-400">Management</span>
+          <p className="mb-5 inline-flex rounded-full border border-green-400/30 bg-green-400/10 px-4 py-2 text-sm text-green-300">A calmer way to manage money</p>
+          <h1 className="text-5xl font-bold leading-tight md:text-7xl">
+            Make your money <span className="text-green-400">make sense.</span>
           </h1>
-
-          <p className="mt-6 text-gray-400 text-lg leading-relaxed">
-            FinBuddy helps students and common people manage
-            expenses, track savings, discover government schemes,
-            and build smarter financial habits.
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-gray-400">
+            Track everyday spending, build savings goals, and find financial support resources — all in one private account.
           </p>
-
-          <div className="mt-8 flex gap-4">
-
-            <button className="bg-green-400 text-black px-6 py-3 rounded-xl font-semibold hover:bg-green-300 transition">
-              Get Started
-            </button>
-
-            <button className="border border-gray-600 px-6 py-3 rounded-xl hover:border-green-400 hover:text-green-400 transition">
-              Learn More
-            </button>
-
+          <div className="mt-8 flex flex-wrap gap-4">
+            <Link to={isLoggedIn ? "/dashboard" : "/register"} className="rounded-xl bg-green-400 px-6 py-3 font-semibold text-black transition hover:-translate-y-0.5 hover:bg-green-300">
+              {isLoggedIn ? "Open dashboard" : "Get started"}
+            </Link>
+            <a href="#features" className="rounded-xl border border-gray-600 px-6 py-3 transition hover:border-green-400 hover:text-green-400">Explore features</a>
           </div>
-
         </div>
-
-        {/* Right Side Card */}
-        <div className="flex justify-center">
-
-          <div className="bg-gray-900 p-8 rounded-3xl shadow-2xl border border-gray-800 w-full max-w-md">
-
-            <h2 className="text-2xl font-bold mb-6 text-green-400">
-              Monthly Overview
-            </h2>
-
-            <div className="space-y-6">
-
-              <div>
-                <p className="text-gray-400">Income</p>
-                <h3 className="text-3xl font-bold">₹25,000</h3>
-              </div>
-
-              <div>
-                <p className="text-gray-400">Expenses</p>
-                <h3 className="text-3xl font-bold text-red-400">
-                  ₹14,200
-                </h3>
-              </div>
-
-              <div>
-                <p className="text-gray-400">Savings</p>
-                <h3 className="text-3xl font-bold text-green-400">
-                  ₹10,800
-                </h3>
-              </div>
-
+        <Link to={isLoggedIn ? "/dashboard" : "/register"} className="motion-card block rounded-3xl border border-gray-800 bg-gradient-to-br from-gray-900 to-gray-900/50 p-8 shadow-2xl">
+          <img
+            src="/finance-illustration.svg"
+            alt="Illustration of a savings card, progress bar, and growing chart"
+            className="mb-7 h-auto w-full rounded-2xl"
+          />
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-sm text-gray-400">Your next step</p>
+              <h2 className="mt-2 text-2xl font-bold text-green-400">Build a money habit</h2>
             </div>
-
+            <span className="rounded-full bg-green-400/10 px-3 py-1 text-sm text-green-300">Start today ↗</span>
           </div>
-
-        </div>
-
+          <div className="mt-8 space-y-4">
+            {[
+              ["01", "Record spending", "See where your money goes"],
+              ["02", "Set a savings goal", "Turn intentions into progress"],
+              ["03", "Explore support", "Find official scheme information"],
+            ].map(([number, title, caption]) => (
+              <div key={number} className="flex items-center gap-4 rounded-2xl border border-gray-800 bg-gray-950/70 p-4">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-green-400/10 font-semibold text-green-300">{number}</span>
+                <div><p className="font-semibold">{title}</p><p className="text-sm text-gray-500">{caption}</p></div>
+              </div>
+            ))}
+          </div>
+        </Link>
       </div>
-
     </section>
   );
 }

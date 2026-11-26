@@ -1,23 +1,35 @@
-const User = require("../models/User");
+const User = require("../models/user");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
+const localStore = require("../config/localStore");
 
 // =========================
 // REGISTER USER
 // =========================
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body || {};
 
     // Check if all fields are provided
-    if (!name || !email || !password) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !name.trim() ||
+      !email.trim() ||
+      password.length < 8
+    ) {
       return res.status(400).json({
-        message: "All fields are required",
+        message: "Name, email, and a password of at least 8 characters are required",
       });
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email });
+    const normalizedEmail = email.trim().toLowerCase();
+    const existingUser = mongoose.connection.readyState === 1
+      ? await User.findOne({ email: normalizedEmail })
+      : localStore.findUserByEmail(normalizedEmail);
 
     if (existingUser) {
       return res.status(400).json({
@@ -29,16 +41,22 @@ const registerUser = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     // Create user
-    const user = await User.create({
-      name,
-      email,
-      password: hashedPassword,
-    });
+    const user = mongoose.connection.readyState === 1
+      ? await User.create({
+          name,
+          email: normalizedEmail,
+          password: hashedPassword,
+        })
+      : localStore.createUser({
+          name,
+          email: normalizedEmail,
+          password: hashedPassword,
+        });
 
     res.status(201).json({
       message: "User registered successfully",
       user: {
-        id: user._id,
+        id: user._id || user.id,
         name: user.name,
         email: user.email,
       },
@@ -57,17 +75,20 @@ const registerUser = async (req, res) => {
 // =========================
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
     // Check if email and password are provided
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
       return res.status(400).json({
         message: "Email and password are required",
       });
     }
 
     // Find user by email
-    const user = await User.findOne({ email });
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = mongoose.connection.readyState === 1
+      ? await User.findOne({ email: normalizedEmail })
+      : localStore.findUserByEmail(normalizedEmail);
 
     if (!user) {
       return res.status(400).json({
@@ -88,8 +109,10 @@ const loginUser = async (req, res) => {
     }
 
     // Create JWT token
+    const userId = user._id || user.id;
+
     const token = jwt.sign(
-      { userId: user._id },
+      { userId: String(userId) },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
     );
@@ -98,7 +121,7 @@ const loginUser = async (req, res) => {
       message: "Login successful",
       token,
       user: {
-        id: user._id,
+        id: userId,
         name: user.name,
         email: user.email,
       },

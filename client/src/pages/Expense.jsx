@@ -5,6 +5,7 @@ import {
   updateExpense,
   deleteExpense,
 } from "../services/api";
+import { Link } from "react-router-dom";
 
 function Expense() {
   const emptyForm = {
@@ -15,15 +16,26 @@ function Expense() {
     description: "",
   };
 
+  const sourceLabels = {
+    "google-pay": "Google Pay",
+    phonepe: "PhonePe",
+    paytm: "Paytm",
+    bank: "Bank statement",
+    other: "Imported",
+  };
+
   const [formData, setFormData] = useState(emptyForm);
   const [expenses, setExpenses] = useState([]);
 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
 
   const [editingId, setEditingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [search, setSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("All");
 
   // =========================
   // FETCH EXPENSES
@@ -36,12 +48,23 @@ function Expense() {
       setExpenses(data.expenses || []);
     } catch (error) {
       setError(error.message);
+    } finally {
+      setFetching(false);
     }
   };
 
   useEffect(() => {
     fetchExpenses();
   }, []);
+
+  const filteredExpenses = expenses.filter((expense) => {
+    const matchesSearch = `${expense.title} ${expense.description || ""}`
+      .toLowerCase()
+      .includes(search.toLowerCase());
+    return matchesSearch && (categoryFilter === "All" || expense.category === categoryFilter);
+  });
+  const totalSpent = expenses.reduce((sum, expense) => sum + Number(expense.amount), 0);
+  const categories = [...new Set(expenses.map((expense) => expense.category))].sort();
 
   // =========================
   // HANDLE INPUT
@@ -211,7 +234,7 @@ function Expense() {
                 value={formData.amount}
                 onChange={handleChange}
                 placeholder="e.g. 250"
-                min="0"
+                min="0.01"
                 step="0.01"
                 required
                 className="w-full px-4 py-3 rounded-xl bg-gray-800 text-white border border-gray-700 focus:outline-none focus:border-green-400"
@@ -320,24 +343,47 @@ function Expense() {
         ========================= */}
 
         <div className="mt-12">
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-3xl font-bold">My Expenses</h2>
+              <p className="mt-2 text-gray-400">{expenses.length} records · Total {`₹${totalSpent.toLocaleString("en-IN")}`}</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/payments" className="rounded-xl border border-green-400 px-4 py-2 text-sm font-semibold text-green-300 transition hover:bg-green-400 hover:text-gray-950">Import payment records</Link>
+              {expenses.length > 0 && (
+                <label className="sr-only" htmlFor="expense-search">Search expenses</label>
+              )}
+              {expenses.length > 0 && (
+                <>
+                <input id="expense-search" type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search expenses" className="rounded-xl border border-gray-700 bg-gray-900 px-4 py-2 text-white outline-none transition focus:border-green-400" />
+                <label className="sr-only" htmlFor="expense-category">Filter by category</label>
+                <select id="expense-category" value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="rounded-xl border border-gray-700 bg-gray-900 px-4 py-2 text-white outline-none transition focus:border-green-400">
+                  <option>All</option>
+                  {categories.map((category) => <option key={category}>{category}</option>)}
+                </select>
+                </>
+              )}
+            </div>
+          </div>
 
-          <h2 className="text-3xl font-bold mb-6">
-            My Expenses
-          </h2>
-
-          {expenses.length === 0 ? (
+          {fetching ? <p className="text-gray-400">Loading expenses…</p> : expenses.length === 0 ? (
             <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8 text-center">
               <p className="text-gray-400">
                 No expenses yet.
               </p>
             </div>
+          ) : filteredExpenses.length === 0 ? (
+            <div className="rounded-2xl border border-gray-800 bg-gray-900 p-8 text-center">
+              <p className="text-gray-300">No expenses match these filters.</p>
+              <button type="button" onClick={() => { setSearch(""); setCategoryFilter("All"); }} className="mt-3 font-semibold text-green-300 transition hover:text-green-200">Clear filters</button>
+            </div>
           ) : (
             <div className="space-y-4">
 
-              {expenses.map((expense) => (
+              {filteredExpenses.map((expense) => (
                 <div
                   key={expense._id}
-                  className="bg-gray-900 border border-gray-800 rounded-2xl p-5"
+                  className="motion-card bg-gray-900 border border-gray-800 rounded-2xl p-5"
                 >
 
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -352,6 +398,11 @@ function Expense() {
                       <p className="text-gray-400 mt-1">
                         {expense.category}
                       </p>
+                      {expense.source && expense.source !== "manual" && (
+                        <p className="mt-1 text-xs text-green-300">
+                          Imported from {sourceLabels[expense.source] || "payment statement"}
+                        </p>
+                      )}
 
                       {expense.description && (
                         <p className="text-gray-500 text-sm mt-2">

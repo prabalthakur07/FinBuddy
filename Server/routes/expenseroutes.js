@@ -2,18 +2,22 @@ const express = require("express");
 
 const {
   addExpense,
+  importExpenses,
   getExpenses,
   getExpense,
   updateExpense,
   deleteExpense,
-} = require("../controllers/expenseController");
+} = require("../controllers/expensecontroller");
 
-const authMiddleware = require("../middleware/authMiddleware");
+const authMiddleware = require("../middleware/authmiddleware");
 
 const router = express.Router();
 
 // Add expense
 router.post("/", authMiddleware, addExpense);
+
+// Import payment statement expenses
+router.post("/import", authMiddleware, importExpenses);
 
 // Get all my expenses
 router.get("/", authMiddleware, getExpenses);

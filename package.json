@@ -1,4 +1,10 @@
 {
+  "scripts": {
+    "client": "npm --prefix client run dev",
+    "server": "npm --prefix Server start",
+    "build": "npm --prefix client run build",
+    "lint": "npm --prefix client run lint"
+  },
   "dependencies": {
     "react-router-dom": "^7.15.1"
   }

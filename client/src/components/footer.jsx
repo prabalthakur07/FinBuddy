@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 function Footer() {
   return (
     <footer className="bg-black text-white border-t border-gray-800">
@@ -28,23 +30,14 @@ function Footer() {
             </h3>
 
             <ul className="space-y-3 text-gray-400">
-
-              <li className="hover:text-green-400 cursor-pointer transition">
-                Home
-              </li>
-
-              <li className="hover:text-green-400 cursor-pointer transition">
-                Features
-              </li>
-
-              <li className="hover:text-green-400 cursor-pointer transition">
-                Schemes
-              </li>
-
-              <li className="hover:text-green-400 cursor-pointer transition">
-                Contact
-              </li>
-
+              <li><Link to="/" className="transition hover:text-green-400">Home</Link></li>
+              <li><a href="/#features" className="transition hover:text-green-400">Features</a></li>
+              <li><Link to="/dashboard" className="transition hover:text-green-400">Dashboard</Link></li>
+              <li><Link to="/expense" className="transition hover:text-green-400">Expenses</Link></li>
+              <li><Link to="/goals" className="transition hover:text-green-400">Savings goals</Link></li>
+              <li><Link to="/planner" className="transition hover:text-green-400">Savings planner</Link></li>
+              <li><Link to="/payments" className="transition hover:text-green-400">Payments</Link></li>
+              <li><Link to="/schemes" className="transition hover:text-green-400">Schemes</Link></li>
             </ul>
 
           </div>
@@ -56,9 +49,7 @@ function Footer() {
               Contact
             </h3>
 
-            <p className="text-gray-400">
-              support@finbuddy.com
-            </p>
+            <a href="mailto:support@finbuddy.com" className="text-gray-400 transition hover:text-green-400">support@finbuddy.com</a>
 
             <p className="text-gray-400 mt-2">
               India

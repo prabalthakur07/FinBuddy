@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 340" fill="none">
+  <defs>
+    <linearGradient id="background" x1="30" y1="20" x2="720" y2="330" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#064e3b"/>
+      <stop offset="1" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="card" x1="240" y1="45" x2="584" y2="282" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1f2937"/>
+      <stop offset="1" stop-color="#111827"/>
+    </linearGradient>
+  </defs>
+  <rect width="760" height="340" rx="28" fill="url(#background)"/>
+  <circle cx="650" cy="58" r="95" fill="#22c55e" fill-opacity=".09"/>
+  <circle cx="76" cy="290" r="120" fill="#34d399" fill-opacity=".08"/>
+  <path d="M75 238h609" stroke="#6b7280" stroke-opacity=".3" stroke-width="2"/>
+  <rect x="232" y="46" width="370" height="230" rx="22" fill="url(#card)" stroke="#4b5563"/>
+  <text x="266" y="91" fill="#9ca3af" font-family="Arial,sans-serif" font-size="16">MONTHLY SAVINGS</text>
+  <text x="266" y="133" fill="#f9fafb" font-family="Arial,sans-serif" font-size="34" font-weight="700">₹ 12,500</text>
+  <rect x="266" y="154" width="300" height="9" rx="4.5" fill="#374151"/>
+  <rect x="266" y="154" width="206" height="9" rx="4.5" fill="#4ade80"/>
+  <text x="266" y="190" fill="#86efac" font-family="Arial,sans-serif" font-size="14">68% of your goal</text>
+  <path d="m272 238 48-27 46 12 48-48 43 14 56-57" stroke="#4ade80" stroke-linecap="round" stroke-linejoin="round" stroke-width="5"/>
+  <circle cx="513" cy="132" r="6" fill="#bbf7d0"/>
+  <rect x="61" y="74" width="112" height="153" rx="18" fill="#f9fafb" fill-opacity=".95"/>
+  <rect x="75" y="92" width="84" height="53" rx="8" fill="#166534"/>
+  <rect x="86" y="105" width="25" height="7" rx="3.5" fill="#bbf7d0"/>
+  <rect x="86" y="120" width="49" height="6" rx="3" fill="#86efac"/>
+  <circle cx="142" cy="170" r="17" fill="#fbbf24"/>
+  <circle cx="119" cy="191" r="17" fill="#f59e0b"/>
+  <circle cx="144" cy="211" r="17" fill="#fbbf24"/>
+  <path d="M665 243c-22-17-24-40-4-55 23 14 27 35 4 55Z" fill="#4ade80"/>
+  <path d="M665 242c-2-16-9-26-22-34" stroke="#166534" stroke-width="3"/>
+  <path d="M690 243c-3-23 9-40 34-40 4 26-9 42-34 40Z" fill="#86efac"/>
+  <path d="M690 243c9-13 18-21 29-25" stroke="#166534" stroke-width="3"/>
+</svg>

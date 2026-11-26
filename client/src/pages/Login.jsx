@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../services/api";
 
 function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -33,7 +36,13 @@ function Login() {
       localStorage.setItem("user", JSON.stringify(data.user));
 
       // Redirect to dashboard
-      window.location.href = "/dashboard";
+      const returnTo = location.state?.from;
+      navigate(
+        returnTo?.pathname
+          ? `${returnTo.pathname}${returnTo.search || ""}${returnTo.hash || ""}`
+          : "/dashboard",
+        { replace: true }
+      );
     } catch (error) {
       setError(error.message);
     } finally {
@@ -101,6 +110,12 @@ function Login() {
           >
             {loading ? "Logging in..." : "Login"}
           </button>
+          <p className="text-center text-gray-400">
+            New to FinBuddy?{" "}
+            <Link to="/register" state={location.state} className="text-green-400 hover:text-green-300">
+              Create an account
+            </Link>
+          </p>
 
         </form>
 

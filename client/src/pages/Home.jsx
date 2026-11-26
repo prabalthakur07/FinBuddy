@@ -1,7 +1,7 @@
-import Hero from "../components/Hero";
-import Features from "../components/Features";
-import Stats from "../components/Stats";
-import Footer from "../components/Footer";
+import Hero from "../components/hero";
+import Features from "../components/features";
+import Stats from "../components/stats";
+import Footer from "../components/footer";
 
 function Home() {
   return (

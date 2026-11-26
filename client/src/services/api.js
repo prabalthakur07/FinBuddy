@@ -1,4 +1,14 @@
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+const parseResponse = async (response) => {
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.message || "Request failed");
+  }
+
+  return data;
+};
 
 // =========================
 // REGISTER
@@ -12,13 +22,7 @@ export const registerUser = async (userData) => {
     body: JSON.stringify(userData),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Registration failed");
-  }
-
-  return data;
+  return parseResponse(response);
 };
 
 // =========================
@@ -33,13 +37,7 @@ export const loginUser = async (userData) => {
     body: JSON.stringify(userData),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Login failed");
-  }
-
-  return data;
+  return parseResponse(response);
 };
 
 // =========================
@@ -57,13 +55,7 @@ export const addExpense = async (expenseData) => {
     body: JSON.stringify(expenseData),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to add expense");
-  }
-
-  return data;
+  return parseResponse(response);
 };
 
 // =========================
@@ -79,13 +71,7 @@ export const getExpenses = async () => {
     },
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to fetch expenses");
-  }
-
-  return data;
+  return parseResponse(response);
 };
 
 // =========================
@@ -103,13 +89,7 @@ export const updateExpense = async (id, expenseData) => {
     body: JSON.stringify(expenseData),
   });
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to update expense");
-  }
-
-  return data;
+  return parseResponse(response);
 };
 
 // =========================
@@ -125,11 +105,56 @@ export const deleteExpense = async (id) => {
     },
   });
 
-  const data = await response.json();
+  return parseResponse(response);
+};
 
-  if (!response.ok) {
-    throw new Error(data.message || "Failed to delete expense");
-  }
+export const importPaymentExpenses = async (expenses) => {
+  const response = await fetch(`${API_URL}/expenses/import`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${localStorage.getItem("token")}`,
+    },
+    body: JSON.stringify({ expenses }),
+  });
+  return parseResponse(response);
+};
 
-  return data;
+export const getGoals = async () => {
+  const response = await fetch(`${API_URL}/goals`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+  });
+  return parseResponse(response);
+};
+
+export const createGoal = async (goal) => {
+  const response = await fetch(`${API_URL}/goals`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${localStorage.getItem("token")}`,
+    },
+    body: JSON.stringify(goal),
+  });
+  return parseResponse(response);
+};
+
+export const addGoalContribution = async (id, amount) => {
+  const response = await fetch(`${API_URL}/goals/${id}/contributions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${localStorage.getItem("token")}`,
+    },
+    body: JSON.stringify({ amount }),
+  });
+  return parseResponse(response);
+};
+
+export const deleteGoal = async (id) => {
+  const response = await fetch(`${API_URL}/goals/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+  });
+  return parseResponse(response);
 };

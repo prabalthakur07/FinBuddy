@@ -35,9 +35,29 @@ const expenseSchema = new mongoose.Schema(
       type: String,
       trim: true,
     },
+    source: {
+      type: String,
+      enum: ["manual", "google-pay", "phonepe", "paytm", "bank", "other"],
+      default: "manual",
+    },
+    paymentReference: {
+      type: String,
+      trim: true,
+    },
+    importKey: {
+      type: String,
+    },
   },
   {
     timestamps: true,
+  }
+);
+
+expenseSchema.index(
+  { user: 1, importKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { importKey: { $type: "string" } },
   }
 );
 
