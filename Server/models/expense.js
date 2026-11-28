@@ -37,7 +37,7 @@ const expenseSchema = new mongoose.Schema(
     },
     source: {
       type: String,
-      enum: ["manual", "google-pay", "phonepe", "paytm", "bank", "other"],
+      enum: ["manual", "google-pay", "phonepe", "paytm", "bank", "upi", "other"],
       default: "manual",
     },
     paymentReference: {

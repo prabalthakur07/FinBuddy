@@ -17,13 +17,17 @@ const registerUser = async (req, res) => {
       typeof email !== "string" ||
       typeof password !== "string" ||
       !name.trim() ||
-      !email.trim() ||
-      password.length < 8
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+      password.length < 8 ||
+      Buffer.byteLength(password, "utf8") > 72 ||
+      name.trim().length > 80
     ) {
       return res.status(400).json({
-        message: "Name, email, and a password of at least 8 characters are required",
+        message: "Enter your name, a valid email, and a password of 8 to 72 characters",
       });
     }
+
+    const cleanName = name.trim();
 
     // Check if user already exists
     const normalizedEmail = email.trim().toLowerCase();
@@ -33,28 +37,32 @@ const registerUser = async (req, res) => {
 
     if (existingUser) {
       return res.status(400).json({
-        message: "User already exists",
+        message: "An account with this email already exists. Try logging in.",
       });
     }
 
     // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     // Create user
     const user = mongoose.connection.readyState === 1
       ? await User.create({
-          name,
+          name: cleanName,
           email: normalizedEmail,
           password: hashedPassword,
         })
       : localStore.createUser({
-          name,
+          name: cleanName,
           email: normalizedEmail,
           password: hashedPassword,
         });
 
+    const newUserId = String(user._id || user.id);
+    const token = jwt.sign({ userId: newUserId }, process.env.JWT_SECRET, { expiresIn: "7d" });
+
     res.status(201).json({
       message: "User registered successfully",
+      token,
       user: {
         id: user._id || user.id,
         name: user.name,

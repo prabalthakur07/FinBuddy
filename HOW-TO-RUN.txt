@@ -1,0 +1,25 @@
+FinBuddy - how to run it
+========================
+
+1. Install Node.js (version 18 or newer) from https://nodejs.org
+
+2. Unzip this folder, open a terminal inside it, and install everything:
+     npm install
+     npm --prefix client install
+     npm --prefix Server install
+
+3. Set up the server settings:
+     Copy  Server/.env.example  to  Server/.env
+     Open Server/.env and change JWT_SECRET to any long random text (at least 16 characters).
+     Without MongoDB, keep FINBUDDY_USE_LOCAL_STORE=true (data is saved in Server/data/finbuddy.json).
+
+4. Start it (two terminals, both inside this folder):
+     npm run server
+     npm run client
+
+5. Open http://localhost:5173 in your browser and create an account.
+
+Notes
+- The API runs on port 5050 (macOS uses 5000 for AirPlay).
+- FinBuddy never asks for a UPI PIN or bank password.
+- docs/ has the research report with improvement ideas.

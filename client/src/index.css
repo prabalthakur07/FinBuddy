@@ -2,53 +2,290 @@
 @tailwind components;
 @tailwind utilities;
 
-html {
-  scroll-behavior: smooth;
+/* ---------- Design tokens (RGB channels so Tailwind can add opacity) ---------- */
+:root {
+  --bg: 246 247 251;
+  --surface: 255 255 255;
+  --surface-2: 240 242 247;
+  --ink: 15 23 42;
+  --muted: 92 106 128;
+  --line: 226 230 238;
+  --brand: 4 120 87;          /* emerald-700: 5.5:1 with white text */
+  --brand-strong: 6 95 70;
+  --brand-soft: 220 247 234;
+  --on-brand: 255 255 255;
+  --accent: 79 70 229;        /* UPI-style indigo for payment actions */
+  --accent-soft: 232 234 255;
+  --danger: 200 30 70;
+  --danger-soft: 255 228 234;
+  --warn: 180 83 9;
+
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: light;
 }
 
-body {
-  min-width: 320px;
-  background: #030712;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 11 13 20;
+    --surface: 20 23 33;
+    --surface-2: 29 33 46;
+    --ink: 236 240 247;
+    --muted: 150 162 184;
+    --line: 41 47 64;
+    --brand: 52 211 153;
+    --brand-strong: 110 231 183;
+    --brand-soft: 16 60 46;
+    --on-brand: 4 30 22;
+    --accent: 110 114 246;  /* white text stays readable on it */
+    --accent-soft: 38 40 82;
+    --danger: 251 113 133;
+    --danger-soft: 76 22 36;
+    --warn: 251 191 36;
+    color-scheme: dark;
+  }
 }
 
-button,
-a,
-input,
-select,
-textarea {
-  -webkit-tap-highlight-color: transparent;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+    min-width: 320px;
+    /* Decorative glows must never cause sideways scrolling on phones.
+       clip (unlike hidden) keeps the sticky header working. */
+    overflow-x: clip;
+  }
+
+  /* Fieldsets default to min-width: min-content, which lets a scrolling
+     chip row push the whole page wider than the phone screen. */
+  fieldset {
+    min-width: 0;
+  }
+
+  /* Clean amount fields: no browser spinner arrows */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  ::selection {
+    background: rgb(var(--brand) / 0.22);
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand));
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
 }
 
-.motion-card {
-  transition:
-    transform 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease,
-    background-color 220ms ease;
+@layer components {
+  .card {
+    @apply rounded-3xl border border-line bg-surface shadow-card;
+  }
+
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 text-sm font-semibold
+      transition duration-200 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-brand text-on-brand shadow-sm hover:bg-brand-strong hover:shadow-lift;
+  }
+  .btn-accent {
+    @apply btn bg-accent text-white shadow-sm hover:brightness-110 hover:shadow-lift;
+  }
+  .btn-ghost {
+    @apply btn border border-line bg-surface text-ink hover:border-brand/50 hover:bg-surface-2;
+  }
+  .btn-danger {
+    @apply btn border border-danger/30 bg-danger-soft text-danger hover:bg-danger hover:text-white;
+  }
+
+  .field-label {
+    @apply mb-1.5 block text-sm font-medium text-muted;
+  }
+  .field {
+    @apply w-full rounded-2xl border border-line bg-surface-2/60 px-4 py-3 text-ink outline-none
+      transition duration-200 placeholder:text-muted/70
+      focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/15;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-sm font-medium
+      text-muted transition duration-200 hover:border-brand/40 hover:text-ink;
+  }
+  .chip-active {
+    @apply border-brand bg-brand-soft text-brand;
+  }
+
+  .eyebrow {
+    @apply text-xs font-bold uppercase tracking-[0.18em] text-brand;
+  }
+
+  /* Card that lifts on hover/focus */
+  .lift {
+    transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out);
+  }
+  .lift:hover,
+  .lift:focus-visible {
+    transform: translateY(-3px);
+    box-shadow: 0 2px 4px rgb(15 23 42 / 0.05), 0 18px 40px -16px rgb(15 23 42 / 0.25);
+    border-color: rgb(var(--brand) / 0.35);
+  }
 }
 
-.motion-card:hover,
-.motion-card:focus-visible {
-  transform: translateY(-4px);
-  border-color: rgb(74 222 128 / 0.65);
-  box-shadow: 0 16px 38px rgb(0 0 0 / 0.22);
+/* ---------- Motion ---------- */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+@keyframes sheet-up {
+  from { opacity: 0; transform: translateY(32px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes ripple {
+  0% { transform: scale(0.8); opacity: 0.55; }
+  100% { transform: scale(1.9); opacity: 0; }
 }
 
-.motion-card:focus-visible {
-  outline: 2px solid #4ade80;
-  outline-offset: 3px;
+.animate-rise {
+  animation: rise var(--dur-slow) var(--ease-out) both;
+}
+.animate-fade {
+  animation: fade var(--dur-base) var(--ease-out) both;
+}
+.animate-pop {
+  animation: pop 520ms var(--ease-out) both;
+}
+.animate-sheet {
+  animation: sheet-up 320ms var(--ease-out) both;
+}
+.animate-toast {
+  animation: toast-in 280ms var(--ease-out) both;
+}
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+.animate-ripple {
+  animation: ripple 1.6s var(--ease-out) infinite;
+}
+.check-draw {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: draw 480ms 260ms var(--ease-out) forwards;
+}
+
+/* Stagger children: set style={{ "--i": index }} on each item */
+.stagger > * {
+  animation: rise var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+/* Scroll-triggered reveal (see useReveal) */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 600ms var(--ease-out), transform 600ms var(--ease-out);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgb(var(--surface-2));
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(var(--surface) / 0.7), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+.bar-fill {
+  transition: width 900ms var(--ease-out);
+}
+
+.hero-glow {
+  background:
+    radial-gradient(60% 60% at 15% 10%, rgb(var(--brand) / 0.16), transparent 70%),
+    radial-gradient(50% 50% at 90% 20%, rgb(var(--accent) / 0.14), transparent 70%);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .check-draw {
+    stroke-dashoffset: 0;
   }
 }

@@ -16,11 +16,10 @@ FinBuddy is a personal finance app for recording expenses, reviewing spending pa
 
 ## Run locally
 
-Requirements: Node.js and npm. MongoDB is optional; when MongoDB is not available, FinBuddy stores account and finance data in `Server/data/finbuddy.json` (ignored by Git).
+Requirements: Node.js and npm. MongoDB is optional; when local storage is enabled, FinBuddy stores account and finance data in `Server/data/finbuddy.json` (ignored by Git).
 
 1. Copy `Server/.env.example` to `Server/.env` and set a private `JWT_SECRET`.
-2. To use MongoDB, set `MONGO_URI` to a reachable MongoDB connection string. Without a working connection, the backend automatically uses the local JSON store.
-   Set `FINBUDDY_USE_LOCAL_STORE=true` to skip the MongoDB connection attempt and use the local store directly.
+2. To use the local JSON store, set `FINBUDDY_USE_LOCAL_STORE=true`. To require MongoDB, set `MONGO_URI` to a reachable connection string and `FINBUDDY_USE_LOCAL_STORE=false`; the server exits if MongoDB authentication or connectivity fails.
 3. Open two terminals from the project root:
 
    ```powershell
@@ -28,9 +27,9 @@ Requirements: Node.js and npm. MongoDB is optional; when MongoDB is not availabl
    npm run client
    ```
 
-4. Open [http://localhost:5173](http://localhost:5173), create an account, and start tracking.
+4. Open the frontend URL printed by Vite (usually [http://localhost:5173](http://localhost:5173); it may choose another port if that one is busy), create an account, and start tracking.
 
-The API listens on port `5000` by default. Set `PORT` to change it and `VITE_API_URL` in the client environment if the API runs at a different URL.
+The API listens on port `5050` by default (macOS uses port 5000 for AirPlay). Set `PORT` to change it and `VITE_API_URL` in the client environment if the API runs at a different URL.
 FinBuddy does not connect directly to payment-provider accounts or handle payment credentials. Payment history is imported from a CSV selected by the user; provider exports differ, so review the in-app preview before saving.
 
 ## Checks

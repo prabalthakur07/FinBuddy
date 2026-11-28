@@ -1,8 +1,16 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { Amount, Page, PageHeader, ProgressBar } from "../components/ui";
+import { formatINR, formatINRCompact } from "../lib/format";
+import { getToken } from "../lib/session";
 
 const storageKey = "finbuddy:savings-plan";
 const defaultPlan = { target: "50000", saved: "0", monthly: "5000" };
+const PRESETS = [
+  { title: "Emergency buffer", icon: "🛟", target: 30000, monthly: 2500 },
+  { title: "Learning fund", icon: "🎓", target: 24000, monthly: 2000 },
+  { title: "Travel fund", icon: "🏖️", target: 60000, monthly: 5000 },
+];
 
 const readPlan = () => {
   try {
@@ -13,24 +21,19 @@ const readPlan = () => {
   }
 };
 
-const formatCurrency = (amount) =>
-  `₹${Number(amount || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+const writePlan = (plan) => {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(plan));
+  } catch {
+    // Private mode or blocked storage: the planner still works for this visit.
+  }
+};
 
 function SavingsPlanner() {
   const [plan, setPlan] = useState(readPlan);
-  const updatePlan = (field, value) => {
-    const nextPlan = { ...plan, [field]: value };
-    setPlan(nextPlan);
-    localStorage.setItem(storageKey, JSON.stringify(nextPlan));
-  };
-  const applyPreset = (preset) => {
-    const nextPlan = {
-      ...plan,
-      target: String(preset.target),
-      monthly: String(preset.monthly),
-    };
-    setPlan(nextPlan);
-    localStorage.setItem(storageKey, JSON.stringify(nextPlan));
+  const update = (next) => {
+    setPlan(next);
+    writePlan(next);
   };
 
   const target = Math.max(0, Number(plan.target) || 0);
@@ -39,109 +42,112 @@ function SavingsPlanner() {
   const remaining = Math.max(0, target - saved);
   const months = monthly > 0 ? Math.ceil(remaining / monthly) : null;
   const progress = target > 0 ? Math.min(100, (saved / target) * 100) : 0;
+
   const projection = useMemo(() => {
     if (monthly <= 0 || target <= 0) return [];
-    return Array.from({ length: 6 }, (_, index) => ({
+    const steps = Math.min(12, Math.max(6, months || 6));
+    return Array.from({ length: steps }, (_, index) => ({
       month: index + 1,
       amount: Math.min(target, saved + monthly * (index + 1)),
     }));
-  }, [monthly, saved, target]);
+  }, [monthly, saved, target, months]);
 
   const estimatedDate = months
-    ? new Date(new Date().getFullYear(), new Date().getMonth() + months, 1)
-        .toLocaleDateString("en-IN", { month: "long", year: "numeric" })
+    ? new Date(new Date().getFullYear(), new Date().getMonth() + months, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" })
     : "";
-  const presets = [
-    { title: "Emergency buffer", target: 30000, monthly: 2500 },
-    { title: "Learning fund", target: 24000, monthly: 2000 },
-    { title: "Travel fund", target: 60000, monthly: 5000 },
-  ];
 
   return (
-    <main className="min-h-screen bg-gray-950 px-5 py-10 text-white sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-9">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-green-400">Free tool · no account needed</p>
-          <h1 className="text-4xl font-bold">Savings planner</h1>
-          <p className="mt-2 max-w-2xl text-gray-400">Set a target and find a monthly amount that fits your timeline. Your plan stays in this browser until you clear it.</p>
-        </div>
+    <Page>
+      <PageHeader eyebrow="Free tool · no account needed" title="Savings planner" subtitle="Set a target and find a monthly amount that fits your life. Your plan stays in this browser." />
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section className="rounded-3xl border border-gray-800 bg-gray-900 p-6 md:p-8">
-            <h2 className="text-2xl font-semibold">Shape your plan</h2>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="plan-target" className="mb-2 block text-sm text-gray-300">Savings target (₹)</label>
-                <input id="plan-target" type="number" min="1" step="100" value={plan.target} onChange={(event) => updatePlan("target", event.target.value)} className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none transition focus:border-green-400" />
-              </div>
-              <div>
-                <label htmlFor="plan-saved" className="mb-2 block text-sm text-gray-300">Already saved (₹)</label>
-                <input id="plan-saved" type="number" min="0" step="100" value={plan.saved} onChange={(event) => updatePlan("saved", event.target.value)} className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none transition focus:border-green-400" />
-              </div>
-              <div className="sm:col-span-2">
-                <label htmlFor="plan-monthly" className="mb-2 block text-sm text-gray-300">Amount you can set aside each month (₹)</label>
-                <input id="plan-monthly" type="number" min="0" step="100" value={plan.monthly} onChange={(event) => updatePlan("monthly", event.target.value)} className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none transition focus:border-green-400" />
-              </div>
-            </div>
-
-            <div className="mt-8 rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div><p className="text-sm text-gray-400">Progress toward your target</p><p className="mt-2 text-3xl font-bold text-green-400">{formatCurrency(saved)} <span className="text-lg font-normal text-gray-500">of {formatCurrency(target)}</span></p></div>
-                <p className="text-sm text-gray-400">{Math.round(progress)}% complete</p>
-              </div>
-              <div className="mt-4 h-3 overflow-hidden rounded-full bg-gray-800" role="progressbar" aria-label="Savings plan progress" aria-valuenow={Math.round(progress)} aria-valuemin="0" aria-valuemax="100">
-                <div className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-300 transition-all duration-700" style={{ width: `${progress}%` }} />
-              </div>
-              <p className="mt-4 text-gray-300">
-                {remaining === 0 && target > 0
-                  ? "You’ve reached this target. Set a new one or keep building your savings."
-                  : months
-                    ? `At this pace, you could reach your target in about ${months} ${months === 1 ? "month" : "months"} (${estimatedDate}).`
-                    : "Enter a monthly contribution above zero to estimate your timeline."}
-              </p>
-            </div>
-
-            {projection.length > 0 ? (
-              <div className="mt-7">
-                <h3 className="font-semibold">Six-month contribution path</h3>
-                <div className="mt-4 grid h-36 grid-cols-6 items-end gap-3" aria-label="Projected savings over six months">
-                  {projection.map((step) => (
-                    <div key={step.month} className="flex h-full flex-col items-center justify-end gap-2">
-                      <div className="w-full rounded-t-lg bg-green-400/80 transition-all duration-500" style={{ height: `${Math.max(8, (step.amount / target) * 100)}%` }} title={`${formatCurrency(step.amount)} after ${step.month} months`} />
-                      <span className="text-xs text-gray-500">M{step.month}</span>
-                    </div>
-                  ))}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="card min-w-0 p-5 sm:p-7 animate-rise">
+          <div className="grid gap-5 sm:grid-cols-3">
+            {[
+              ["target", "Savings target", "1", "1000"],
+              ["saved", "Already saved", "0", "500"],
+              ["monthly", "Each month", "0", "500"],
+            ].map(([field, label, min, step]) => (
+              <div key={field}>
+                <label htmlFor={`plan-${field}`} className="field-label">{label}</label>
+                <div className="relative">
+                  <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-bold text-muted">₹</span>
+                  <input id={`plan-${field}`} type="number" inputMode="decimal" min={min} step={step} value={plan[field]} onChange={(event) => update({ ...plan, [field]: event.target.value })} className="field tnum pl-8 font-bold" />
                 </div>
               </div>
-            ) : null}
-          </section>
+            ))}
+          </div>
+          <div className="mt-4">
+            <label htmlFor="plan-slider" className="sr-only">Monthly amount slider</label>
+            <input id="plan-slider" type="range" min="0" max={Math.max(20000, monthly)} step="250" value={monthly} onChange={(event) => update({ ...plan, monthly: event.target.value })} className="w-full accent-[rgb(var(--brand))]" />
+          </div>
 
-          <aside className="space-y-5">
-            <section className="rounded-3xl border border-gray-800 bg-gray-900 p-6">
-              <h2 className="text-xl font-semibold">Start from an idea</h2>
-              <p className="mt-2 text-sm text-gray-400">Choose a preset, then adjust it to what feels realistic.</p>
-              <div className="mt-5 space-y-3">
-                {presets.map((preset) => (
-                  <button key={preset.title} type="button" onClick={() => applyPreset(preset)} className="motion-card w-full rounded-2xl border border-gray-800 bg-gray-950 p-4 text-left">
-                    <span className="block font-semibold text-green-300">{preset.title}</span>
-                    <span className="mt-1 block text-sm text-gray-400">{formatCurrency(preset.target)} target · {formatCurrency(preset.monthly)}/month</span>
-                  </button>
-                ))}
+          <div className="mt-6 rounded-3xl bg-surface-2/60 p-5">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <p className="text-sm text-muted">Progress toward your target</p>
+                <p className="mt-1 text-3xl font-extrabold text-brand"><Amount value={saved} /> <span className="tnum text-base font-medium text-muted">of {formatINR(target)}</span></p>
               </div>
-            </section>
-            <section className="rounded-3xl border border-gray-800 bg-gray-900 p-6">
-              <h2 className="text-xl font-semibold">Make the plan stick</h2>
-              <ul className="mt-4 space-y-3 text-sm leading-relaxed text-gray-400">
-                <li>Pick a contribution you can repeat even in a tight month.</li>
-                <li>Review spending regularly and adjust the target when life changes.</li>
-                <li>This estimate excludes interest, fees, tax, and inflation; it is not an investment return forecast.</li>
-              </ul>
-              <Link to="/goals" className="mt-5 inline-flex rounded-xl bg-green-400 px-4 py-3 font-semibold text-gray-950 transition hover:bg-green-300">Save a goal to your account →</Link>
-            </section>
-          </aside>
-        </div>
+              <p className="tnum text-sm font-semibold text-muted">{Math.round(progress)}%</p>
+            </div>
+            <div className="mt-4"><ProgressBar value={progress} label="Savings plan progress" /></div>
+            <p key={`${months}-${remaining}`} className="mt-4 animate-fade text-ink">
+              {remaining === 0 && target > 0
+                ? "🎉 You've reached this target. Set a new one or keep building."
+                : months
+                  ? <>At {formatINR(monthly)}/month you’ll get there in about <strong>{months} {months === 1 ? "month" : "months"}</strong> ({estimatedDate}).</>
+                  : "Enter a monthly amount above ₹0 to see your timeline."}
+            </p>
+          </div>
+
+          {projection.length > 0 ? (
+            <div className="mt-7">
+              <h2 className="font-bold">Your path, month by month</h2>
+              <div className="mt-4 flex h-44 items-end gap-1.5 sm:gap-2" role="img" aria-label={`Projected savings rising to ${formatINR(projection.at(-1).amount)} over ${projection.length} months`}>
+                {projection.map((step, index) => {
+                  const height = Math.max(6, (step.amount / target) * 100);
+                  const complete = step.amount >= target;
+                  return (
+                    <div key={step.month} className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                      <span className="tnum hidden whitespace-nowrap text-[10px] font-semibold text-muted opacity-0 transition group-hover:opacity-100 sm:block">{formatINRCompact(step.amount)}</span>
+                      <div
+                        className={`w-full origin-bottom rounded-t-xl animate-rise transition-all duration-500 ${complete ? "bg-brand" : "bg-brand/45 group-hover:bg-brand/70"}`}
+                        style={{ height: `${height}%`, animationDelay: `${index * 45}ms` }}
+                        title={`${formatINR(step.amount)} after ${step.month} ${step.month === 1 ? "month" : "months"}`}
+                      />
+                      <span className="text-[11px] text-muted">M{step.month}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </section>
+
+        <aside className="min-w-0 space-y-5">
+          <section className="card p-6 animate-rise" style={{ animationDelay: "80ms" }}>
+            <h2 className="font-bold">Start from an idea</h2>
+            <div className="stagger mt-4 space-y-2">
+              {PRESETS.map((preset, index) => (
+                <button key={preset.title} type="button" style={{ "--i": index }} onClick={() => update({ ...plan, target: String(preset.target), monthly: String(preset.monthly) })} className="lift flex w-full items-center gap-3 rounded-2xl border border-line p-3 text-left">
+                  <span className="text-2xl" aria-hidden="true">{preset.icon}</span>
+                  <span><span className="block font-semibold">{preset.title}</span><span className="tnum block text-sm text-muted">{formatINR(preset.target)} · {formatINR(preset.monthly)}/month</span></span>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="card p-6 animate-rise" style={{ animationDelay: "140ms" }}>
+            <h2 className="font-bold">Make it stick</h2>
+            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted">
+              <li>✅ Choose an amount you can repeat even in a tight month.</li>
+              <li>✅ Move it on salary day, before you start spending.</li>
+              <li>ℹ️ This estimate leaves out interest, tax and inflation. It isn’t an investment forecast.</li>
+            </ul>
+            <Link to={getToken() ? "/goals" : "/register"} className="btn-primary mt-5 w-full">Save this as a goal →</Link>
+          </section>
+        </aside>
       </div>
-    </main>
+    </Page>
   );
 }
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Page, PageHeader } from "../components/ui";
 
 const savingsOptions = [
   {
@@ -40,93 +41,92 @@ const publicSchemes = [
   ["PM-KISAN", "Official information and services for eligible farmer families.", "https://pmkisan.gov.in/", "🌾"],
 ];
 
-const formatCurrency = (amount) => `₹${Number(amount || 0).toLocaleString("en-IN")}`;
-
 function Schemes() {
   const [available, setAvailable] = useState("");
   const [monthly, setMonthly] = useState("");
   const [eligibleChild, setEligibleChild] = useState(false);
-  const recommendationInput = {
+  const input = {
     available: Number(available) || 0,
     monthly: Number(monthly) || 0,
     yearly: (Number(monthly) || 0) * 12,
     eligibleChild,
   };
-  const recommendations = savingsOptions.filter((option) => option.matches(recommendationInput));
+  const hasInput = input.available > 0 || input.monthly > 0;
+  const recommendations = hasInput ? savingsOptions.filter((option) => option.matches(input)) : [];
 
   return (
-    <main className="min-h-screen bg-gray-950 px-5 py-12 text-white sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-10">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-green-400">Explore before you decide</p>
-          <h1 className="text-4xl font-bold">Savings options & schemes</h1>
-          <p className="mt-3 max-w-3xl leading-relaxed text-gray-400">
-            Compare official information based on the amount you may set aside. The results are educational matches, not a promise of profit or personalized investment advice. Rates, rules, taxes, and eligibility can change—confirm everything with the official provider.
-          </p>
+    <Page>
+      <PageHeader
+        eyebrow="Explore before you decide"
+        title="Savings options & schemes"
+        subtitle="See which government small-savings options fit what you can set aside. These are educational matches, not advice. Rates and rules change, so always confirm on the official site."
+      />
+
+      <section className="card p-5 sm:p-7 animate-rise">
+        <div className="grid items-end gap-4 md:grid-cols-[1fr_1fr_auto]">
+          <div>
+            <label htmlFor="available-savings" className="field-label">Savings you could put in now</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-bold text-muted">₹</span>
+              <input id="available-savings" type="number" inputMode="decimal" min="0" step="100" value={available} onChange={(event) => setAvailable(event.target.value)} placeholder="10000" className="field tnum pl-8" />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="monthly-savings" className="field-label">Amount you could add each month</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-bold text-muted">₹</span>
+              <input id="monthly-savings" type="number" inputMode="decimal" min="0" step="100" value={monthly} onChange={(event) => setMonthly(event.target.value)} placeholder="1000" className="field tnum pl-8" />
+            </div>
+          </div>
+          <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface-2/60 px-4 py-3 text-sm font-medium transition hover:border-brand/40">
+            <input type="checkbox" checked={eligibleChild} onChange={(event) => setEligibleChild(event.target.checked)} className="h-4 w-4 accent-[rgb(var(--brand))]" />
+            I have a daughter under 10
+          </label>
         </div>
 
-        <section className="mb-12 rounded-3xl border border-gray-800 bg-gray-900 p-6 md:p-8">
-          <div className="grid items-end gap-5 md:grid-cols-[1fr_1fr_auto]">
-            <div>
-              <label htmlFor="available-savings" className="mb-2 block text-sm text-gray-300">Available savings to consider (₹)</label>
-              <input id="available-savings" type="number" min="0" step="100" value={available} onChange={(event) => setAvailable(event.target.value)} placeholder="e.g. 10000" className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none transition focus:border-green-400" />
-            </div>
-            <div>
-              <label htmlFor="monthly-savings" className="mb-2 block text-sm text-gray-300">Possible monthly contribution (₹)</label>
-              <input id="monthly-savings" type="number" min="0" step="100" value={monthly} onChange={(event) => setMonthly(event.target.value)} placeholder="e.g. 1000" className="w-full rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-white outline-none transition focus:border-green-400" />
-            </div>
-            <label className="flex items-center gap-3 rounded-xl border border-gray-700 bg-gray-800 px-4 py-3 text-sm text-gray-300 md:col-span-2 lg:col-span-1">
-              <input type="checkbox" checked={eligibleChild} onChange={(event) => setEligibleChild(event.target.checked)} className="h-4 w-4 accent-green-400" />
-              Eligible girl child under 10
-            </label>
+        <div className="mt-7">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <h2 className="text-lg font-bold">Options that match</h2>
+            {hasInput ? <p className="text-sm text-muted">{recommendations.length} of {savingsOptions.length} options</p> : null}
           </div>
+          {recommendations.length ? (
+            <div key={recommendations.map((option) => option.name).join()} className="stagger grid gap-4 md:grid-cols-2">
+              {recommendations.map((option, index) => (
+                <a key={option.name} href={option.href} target="_blank" rel="noopener noreferrer" style={{ "--i": index }} className="lift flex items-start gap-4 rounded-3xl border border-line bg-surface p-5">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-soft text-2xl" aria-hidden="true">{option.icon}</span>
+                  <span>
+                    <span className="block font-bold">{option.name}</span>
+                    <span className="mt-1 block text-sm leading-relaxed text-muted">{option.description}</span>
+                    <span className="mt-3 block text-sm font-semibold text-brand">Read official terms ↗</span>
+                  </span>
+                </a>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-3xl border border-dashed border-line bg-surface-2/40 p-6 text-center">
+              <p className="font-semibold">{hasInput ? "No option matches these amounts yet" : "Enter an amount to see matching options"}</p>
+              <p className="mt-1 text-sm text-muted">Matches use each scheme’s published minimum deposit and the details you select.</p>
+            </div>
+          )}
+        </div>
+        <p className="mt-5 text-xs leading-relaxed text-muted">Keep an emergency fund, any debts, your time horizon and lock-in periods in mind. A match only means you meet the minimum deposit; it doesn’t mean you’re eligible.</p>
+      </section>
 
-          <div className="mt-8">
-            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-              <div><h2 className="text-2xl font-semibold">Potential small-savings matches</h2><p className="mt-1 text-sm text-gray-500">Based on the amounts and eligibility you entered; your answers stay in this page.</p></div>
-              <p className="text-sm text-gray-400">Monthly set-aside: {formatCurrency(recommendationInput.monthly)}</p>
-            </div>
-            {recommendations.length ? (
-              <div className="grid gap-4 md:grid-cols-2">
-                {recommendations.map((option) => (
-                  <a key={option.name} href={option.href} target="_blank" rel="noopener noreferrer" className="motion-card rounded-2xl border border-gray-800 bg-gray-950/70 p-5">
-                    <div className="flex items-start gap-4">
-                      <span className="text-3xl" aria-hidden="true">{option.icon}</span>
-                      <div><p className="font-semibold text-green-300">{option.name}</p><p className="mt-2 text-sm leading-relaxed text-gray-400">{option.description}</p><p className="mt-4 text-sm font-semibold text-green-300">Read official terms ↗</p></div>
-                    </div>
-                  </a>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-dashed border-gray-700 p-6 text-center">
-                <p className="font-medium">Enter a savings amount to see matching options.</p>
-                <p className="mt-2 text-sm text-gray-500">The matches use published minimum contribution thresholds and any eligibility details you select.</p>
-              </div>
-            )}
-          </div>
-          <p className="mt-5 text-xs leading-relaxed text-gray-500">
-            Keep emergency needs, debts, time horizon, and lock-in periods in mind. Thresholds shown are minimum-deposit guides only, not a determination that you qualify.
-          </p>
-        </section>
-
-        <section>
-          <div className="mb-5">
-            <h2 className="text-2xl font-semibold">Other financial support programs</h2>
-            <p className="mt-1 text-sm text-gray-400">Open a government portal to review current eligibility, benefits, and application steps.</p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {publicSchemes.map(([name, description, href, icon]) => (
-              <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="motion-card rounded-2xl border border-gray-800 bg-gray-900 p-6">
-                <span className="text-3xl" aria-hidden="true">{icon}</span>
-                <h3 className="mt-4 text-lg font-semibold text-green-300">{name}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-gray-400">{description}</p>
-                <p className="mt-5 text-sm font-semibold text-green-300">Explore official portal ↗</p>
-              </a>
-            ))}
-          </div>
-        </section>
-      </div>
-    </main>
+      <section className="mt-8">
+        <h2 className="mb-1 text-xl font-bold">Other government support programmes</h2>
+        <p className="mb-5 text-sm text-muted">Open the official portal to check current eligibility, benefits and how to apply.</p>
+        <div className="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {publicSchemes.map(([name, description, href, icon], index) => (
+            <a key={name} href={href} target="_blank" rel="noopener noreferrer" style={{ "--i": index }} className="card lift flex flex-col p-6">
+              <span className="text-3xl" aria-hidden="true">{icon}</span>
+              <h3 className="mt-3 font-bold">{name}</h3>
+              <p className="mt-1 flex-1 text-sm leading-relaxed text-muted">{description}</p>
+              <span className="mt-4 text-sm font-semibold text-brand">Official portal ↗</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </Page>
   );
 }
 

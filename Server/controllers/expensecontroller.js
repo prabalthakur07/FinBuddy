@@ -3,14 +3,25 @@ const mongoose = require("mongoose");
 const localStore = require("../config/localStore");
 const crypto = require("crypto");
 
-const paymentSources = new Set(["google-pay", "phonepe", "paytm", "bank", "other"]);
+const paymentSources = new Set(["google-pay", "phonepe", "paytm", "bank", "upi", "other"]);
+const manualSources = new Set(["manual", ...paymentSources]);
+
+const useDatabase = () => mongoose.connection.readyState === 1;
+// In MongoDB mode a malformed id would throw a CastError (500); treat it as "not found".
+const isUnknownId = (id) => useDatabase() && !mongoose.isValidObjectId(id);
+const cleanText = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+const hashKey = (parts) => crypto.createHash("sha256").update(parts.join("|")).digest("hex");
+// A UPI reference (UTR) identifies one payment no matter which app or bank
+// statement reports it, so it is the duplicate key for both recorded and
+// imported payments.
+const referenceKey = (userId, reference) => hashKey([userId, "ref", reference.toLowerCase()]);
 
 // =========================
 // ADD EXPENSE
 // =========================
 const addExpense = async (req, res) => {
   try {
-    const { title, amount, category, date, description } = req.body || {};
+    const { title, amount, category, date, description, source, paymentReference } = req.body || {};
     const numericAmount = Number(amount);
 
     if (
@@ -29,23 +40,31 @@ const addExpense = async (req, res) => {
       return res.status(400).json({ message: "Enter a valid expense date" });
     }
 
-    const expense = mongoose.connection.readyState === 1
-      ? await Expense.create({
-          user: req.user,
-          title,
-          amount: numericAmount,
-          category: category.trim(),
-          date,
-          description,
-        })
-      : localStore.createExpense({
-          user: String(req.user),
-          title,
-          amount: numericAmount,
-          category: category.trim(),
-          date,
-          description,
+    const record = {
+      title: cleanText(title, 120),
+      amount: Math.round(numericAmount * 100) / 100,
+      category: cleanText(category, 40),
+      date: date || undefined,
+      description: cleanText(description, 500),
+      source: manualSources.has(source) ? source : "manual",
+      paymentReference: cleanText(paymentReference, 100),
+    };
+
+    if (record.paymentReference) {
+      record.importKey = referenceKey(String(req.user), record.paymentReference);
+      const duplicate = useDatabase()
+        ? await Expense.exists({ user: req.user, importKey: record.importKey })
+        : localStore.hasImportKey(String(req.user), record.importKey);
+      if (duplicate) {
+        return res.status(400).json({
+          message: "A payment with this UPI reference is already recorded",
         });
+      }
+    }
+
+    const expense = useDatabase()
+      ? await Expense.create({ ...record, user: req.user })
+      : localStore.createExpense({ ...record, user: String(req.user) });
 
     res.status(201).json({
       message: "Expense added successfully",
@@ -91,33 +110,36 @@ const importExpenses = async (req, res) => {
       }
 
       const paymentReference = typeof row.paymentReference === "string"
-        ? row.paymentReference.trim()
+        ? row.paymentReference.trim().slice(0, 100)
         : "";
-      const fingerprint = paymentReference
-        ? [userId, source, paymentReference.toLowerCase()].join("|")
-        : [
-            userId,
-            source,
-            row.title.trim().toLowerCase(),
-            amount.toFixed(2),
-            date.toISOString().slice(0, 10),
-            row.category.trim().toLowerCase(),
-            String(row.description || "").trim().toLowerCase(),
-          ].join("|");
+      const contentKey = hashKey([
+        userId,
+        source,
+        row.title.trim().toLowerCase(),
+        amount.toFixed(2),
+        date.toISOString().slice(0, 10),
+        row.category.trim().toLowerCase(),
+        String(row.description || "").trim().toLowerCase(),
+      ]);
+      // Older imports keyed references by source; keep matching those too.
+      const legacyKey = paymentReference
+        ? hashKey([userId, source, paymentReference.toLowerCase()])
+        : null;
       normalized.push({
         user: req.user,
-        title: row.title.trim(),
+        title: row.title.trim().slice(0, 120),
         amount,
-        category: row.category.trim(),
+        category: row.category.trim().slice(0, 40),
         date,
-        description: String(row.description || "").trim(),
+        description: String(row.description || "").trim().slice(0, 500),
         source,
         paymentReference,
-        importKey: crypto.createHash("sha256").update(fingerprint).digest("hex"),
+        importKey: paymentReference ? referenceKey(userId, paymentReference) : contentKey,
+        legacyKey,
       });
     }
 
-    const keys = normalized.map((row) => row.importKey);
+    const keys = normalized.flatMap((row) => [row.importKey, row.legacyKey].filter(Boolean));
     if (mongoose.connection.readyState !== 1) {
       const result = localStore.importExpenses(
         normalized.map((row) => ({ ...row, user: userId }))
@@ -133,11 +155,15 @@ const importExpenses = async (req, res) => {
       importKey: { $in: keys },
     }).select("importKey");
     const existingKeys = new Set(existing.map((item) => item.importKey));
-    const uniqueRows = normalized.filter((row) => {
-      if (existingKeys.has(row.importKey)) return false;
-      existingKeys.add(row.importKey);
-      return true;
-    });
+    const uniqueRows = normalized
+      .filter((row) => {
+        if (existingKeys.has(row.importKey) || (row.legacyKey && existingKeys.has(row.legacyKey))) {
+          return false;
+        }
+        existingKeys.add(row.importKey);
+        return true;
+      })
+      .map(({ legacyKey, ...row }) => row); // eslint-disable-line no-unused-vars
     const inserted = uniqueRows.length
       ? await Expense.insertMany(uniqueRows, { ordered: true })
       : [];
@@ -179,6 +205,9 @@ const getExpenses = async (req, res) => {
 // =========================
 const getExpense = async (req, res) => {
   try {
+    if (isUnknownId(req.params.id)) {
+      return res.status(404).json({ message: "Expense not found" });
+    }
     const expense = mongoose.connection.readyState === 1
       ? await Expense.findOne({ _id: req.params.id, user: req.user })
       : localStore.findExpense(req.params.id, String(req.user));
@@ -206,6 +235,9 @@ const getExpense = async (req, res) => {
 // =========================
 const updateExpense = async (req, res) => {
   try {
+    if (isUnknownId(req.params.id)) {
+      return res.status(404).json({ message: "Expense not found" });
+    }
     const { title, amount, category, date, description } = req.body || {};
     const numericAmount = Number(amount);
     if (
@@ -227,13 +259,13 @@ const updateExpense = async (req, res) => {
     const expense = mongoose.connection.readyState === 1
       ? await Expense.findOneAndUpdate(
           { _id: req.params.id, user: req.user },
-          { title: title.trim(), amount: numericAmount, category: category.trim(), date, description },
+          { title: cleanText(title, 120), amount: Math.round(numericAmount * 100) / 100, category: cleanText(category, 40), date: date || undefined, description: cleanText(description, 500) },
           { new: true, runValidators: true }
         )
       : localStore.updateExpense(
           req.params.id,
           String(req.user),
-          { title: title.trim(), amount: numericAmount, category: category.trim(), date, description }
+          { title: cleanText(title, 120), amount: Math.round(numericAmount * 100) / 100, category: cleanText(category, 40), date: date || undefined, description: cleanText(description, 500) }
         );
 
     if (!expense) {
@@ -260,6 +292,9 @@ const updateExpense = async (req, res) => {
 // =========================
 const deleteExpense = async (req, res) => {
   try {
+    if (isUnknownId(req.params.id)) {
+      return res.status(404).json({ message: "Expense not found" });
+    }
     const expense = mongoose.connection.readyState === 1
       ? await Expense.findOneAndDelete({ _id: req.params.id, user: req.user })
       : localStore.deleteExpense(req.params.id, String(req.user));

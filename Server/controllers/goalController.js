@@ -23,11 +23,12 @@ const createGoal = async (req, res) => {
     if (
       typeof name !== "string" ||
       !name.trim() ||
+      name.trim().length > 80 ||
       !Number.isFinite(target) ||
       target <= 0
     ) {
       return res.status(400).json({
-        message: "A goal name and a target amount greater than zero are required",
+        message: "Enter a goal name (up to 80 characters) and a target amount greater than zero",
       });
     }
     if (deadline && Number.isNaN(new Date(deadline).getTime())) {
@@ -56,6 +57,9 @@ const createGoal = async (req, res) => {
 
 const addContribution = async (req, res) => {
   try {
+    if (useDatabase() && !mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: "Savings goal not found" });
+    }
     const amount = Number(req.body?.amount);
     if (!Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({ message: "Contribution must be greater than zero" });
@@ -86,6 +90,9 @@ const addContribution = async (req, res) => {
 
 const deleteGoal = async (req, res) => {
   try {
+    if (useDatabase() && !mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: "Savings goal not found" });
+    }
     const goal = useDatabase()
       ? await Goal.findOneAndDelete({ _id: req.params.id, user: req.user })
       : localStore.deleteGoal(req.params.id, String(req.user));

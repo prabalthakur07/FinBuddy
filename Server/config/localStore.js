@@ -6,16 +6,19 @@ const dataFile = path.join(__dirname, "..", "data", "finbuddy.json");
 const readStore = () => {
   try {
     const store = JSON.parse(fs.readFileSync(dataFile, "utf8"));
-    return { users: [], expenses: [], goals: [], ...store };
+    return { users: [], expenses: [], goals: [], payees: [], ...store };
   } catch (error) {
-    if (error.code === "ENOENT") return { users: [], expenses: [], goals: [] };
+    if (error.code === "ENOENT") return { users: [], expenses: [], goals: [], payees: [] };
     throw error;
   }
 };
 
 const writeStore = (store) => {
   fs.mkdirSync(path.dirname(dataFile), { recursive: true });
-  fs.writeFileSync(dataFile, JSON.stringify(store, null, 2));
+  // Write to a temp file and rename so a crash mid-write cannot corrupt the store.
+  const tempFile = `${dataFile}.tmp`;
+  fs.writeFileSync(tempFile, JSON.stringify(store, null, 2));
+  fs.renameSync(tempFile, dataFile);
 };
 
 const createId = () =>
@@ -56,8 +59,8 @@ module.exports = {
     const added = [];
     let skippedCount = 0;
 
-    for (const expense of expenses) {
-      if (knownKeys.has(expense.importKey)) {
+    for (const { legacyKey, ...expense } of expenses) {
+      if (knownKeys.has(expense.importKey) || (legacyKey && knownKeys.has(legacyKey))) {
         skippedCount += 1;
         continue;
       }
@@ -73,6 +76,12 @@ module.exports = {
 
     if (added.length) writeStore(store);
     return { expenses: added, importedCount: added.length, skippedCount };
+  },
+
+  hasImportKey(userId, importKey) {
+    return readStore().expenses.some(
+      (expense) => expense.user === userId && expense.importKey === importKey
+    );
   },
 
   findExpenses(userId) {
@@ -95,7 +104,10 @@ module.exports = {
 
     if (index === -1) return null;
 
-    store.expenses[index] = { ...store.expenses[index], ...updates };
+    const definedUpdates = Object.fromEntries(
+      Object.entries(updates).filter(([, value]) => value !== undefined)
+    );
+    store.expenses[index] = { ...store.expenses[index], ...definedUpdates };
     writeStore(store);
     return store.expenses[index];
   },
@@ -138,7 +150,7 @@ module.exports = {
       (item) => item._id === id && item.user === userId
     );
     if (!goal) return null;
-    goal.savedAmount += amount;
+    goal.savedAmount = Math.round((Number(goal.savedAmount || 0) + amount) * 100) / 100;
     writeStore(store);
     return goal;
   },
@@ -150,6 +162,37 @@ module.exports = {
     );
     if (index === -1) return null;
     const [deleted] = store.goals.splice(index, 1);
+    writeStore(store);
+    return deleted;
+  },
+
+  findPayees(userId) {
+    return readStore()
+      .payees.filter((payee) => payee.user === userId)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  },
+
+  findPayeeByUpi(userId, upiId) {
+    return readStore().payees.find(
+      (payee) => payee.user === userId && payee.upiId === upiId
+    ) || null;
+  },
+
+  createPayee(payee) {
+    const store = readStore();
+    const record = { _id: createId(), ...payee, createdAt: new Date().toISOString() };
+    store.payees.push(record);
+    writeStore(store);
+    return record;
+  },
+
+  deletePayee(id, userId) {
+    const store = readStore();
+    const index = store.payees.findIndex(
+      (payee) => payee._id === id && payee.user === userId
+    );
+    if (index === -1) return null;
+    const [deleted] = store.payees.splice(index, 1);
     writeStore(store);
     return deleted;
   },

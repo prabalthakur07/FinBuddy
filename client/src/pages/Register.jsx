@@ -1,163 +1,93 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { registerUser } from "../services/api";
+import { AuthShell, PasswordField } from "../components/AuthShell";
+import { Alert } from "../components/ui";
+import { getToken, returnPath, saveSession } from "../lib/session";
+
+const strength = (password) => {
+  let score = 0;
+  if (password.length >= 8) score += 1;
+  if (password.length >= 12) score += 1;
+  if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
+  if (/\d/.test(password) && /[^A-Za-z0-9]/.test(password)) score += 1;
+  return score;
+};
+const STRENGTH = [
+  ["Too short", "bg-danger"],
+  ["Weak", "bg-danger"],
+  ["Okay", "bg-warn"],
+  ["Good", "bg-brand"],
+  ["Strong", "bg-brand"],
+];
 
 function Register() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-  });
-
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
+  const [formData, setFormData] = useState({ name: "", email: "", password: "", confirmPassword: "" });
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
+  if (getToken()) return <Navigate to="/dashboard" replace />;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleChange = (event) => setFormData((current) => ({ ...current, [event.target.name]: event.target.value }));
+  const score = formData.password ? strength(formData.password) : null;
 
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     if (formData.password !== formData.confirmPassword) {
-      setMessage("Passwords do not match");
-      setIsError(true);
+      setError("Passwords don't match.");
       return;
     }
-
     setLoading(true);
-    setMessage("");
-
+    setError("");
     try {
-      await registerUser({
-        name: formData.name,
-        email: formData.email,
+      const data = await registerUser({
+        name: formData.name.trim(),
+        email: formData.email.trim(),
         password: formData.password,
       });
-
-      setMessage("Account created successfully!");
-      setIsError(false);
-      setFormData({
-        name: "",
-        email: "",
-        password: "",
-        confirmPassword: "",
-      });
-      window.setTimeout(() => navigate("/login", { state: location.state }), 700);
-    } catch (error) {
-      console.error(error);
-      setMessage(error.message || "Unable to connect to server");
-      setIsError(true);
-    } finally {
+      // The server signs the new user in straight away.
+      saveSession(data);
+      navigate(returnPath(location.state), { replace: true });
+    } catch (registerError) {
+      setError(registerError.message);
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-950 flex items-center justify-center px-6">
-      <div className="bg-gray-900 p-10 rounded-3xl shadow-2xl w-full max-w-md border border-gray-800">
-
-        <h2 className="text-4xl font-bold text-white text-center mb-8">
-          Create Account
-        </h2>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-
-          <div>
-            <label className="block text-gray-400 mb-2">
-              Full Name
-            </label>
-
-            <input
-              name="name"
-              type="text"
-              maxLength="80"
-              value={formData.name}
-              onChange={handleChange}
-              placeholder="Enter your full name"
-              className="w-full px-4 py-3 rounded-xl bg-gray-800 text-white border border-gray-700 focus:outline-none focus:border-green-400"
-            />
+    <AuthShell title="Create your account" subtitle="Free, private, and set up in under a minute.">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="name" className="field-label">Full name</label>
+          <input id="name" name="name" required maxLength="80" autoComplete="name" value={formData.name} onChange={handleChange} placeholder="e.g. Priya Sharma" className="field" />
+        </div>
+        <div>
+          <label htmlFor="email" className="field-label">Email</label>
+          <input id="email" name="email" type="email" required autoComplete="email" value={formData.email} onChange={handleChange} placeholder="you@example.com" className="field" />
+        </div>
+        <PasswordField id="password" label="Password" autoComplete="new-password" minLength={8} value={formData.password} onChange={handleChange} />
+        {score !== null ? (
+          <div className="-mt-1 flex items-center gap-3" aria-live="polite">
+            <div className="flex flex-1 gap-1">
+              {[1, 2, 3, 4].map((step) => (
+                <span key={step} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${score >= step ? STRENGTH[score][1] : "bg-surface-2"}`} />
+              ))}
+            </div>
+            <span className="w-16 text-right text-xs font-semibold text-muted">{formData.password.length < 8 ? STRENGTH[0][0] : STRENGTH[score][0]}</span>
           </div>
-
-          <div>
-            <label className="block text-gray-400 mb-2">
-              Email
-            </label>
-
-            <input
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="Enter your email"
-              className="w-full px-4 py-3 rounded-xl bg-gray-800 text-white border border-gray-700 focus:outline-none focus:border-green-400"
-            />
-          </div>
-
-          <div>
-            <label className="block text-gray-400 mb-2">
-              Password
-            </label>
-
-            <input
-              name="password"
-              type="password"
-              minLength="8"
-              autoComplete="new-password"
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="Create password"
-              className="w-full px-4 py-3 rounded-xl bg-gray-800 text-white border border-gray-700 focus:outline-none focus:border-green-400"
-            />
-          </div>
-
-          <div>
-            <label className="block text-gray-400 mb-2">
-              Confirm Password
-            </label>
-
-            <input
-              name="confirmPassword"
-              type="password"
-              minLength="8"
-              autoComplete="new-password"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              placeholder="Confirm password"
-              className="w-full px-4 py-3 rounded-xl bg-gray-800 text-white border border-gray-700 focus:outline-none focus:border-green-400"
-            />
-          </div>
-
-          {message && (
-            <p className={isError ? "text-center text-red-400" : "text-center text-green-400"}>
-              {message}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-green-400 text-black py-3 rounded-xl font-semibold hover:bg-green-300 transition"
-          >
-            {loading ? "Creating account..." : "Create Account"}
-          </button>
-          <p className="text-center text-gray-400">
-            Already have an account?{" "}
-            <Link to="/login" state={location.state} className="text-green-400 transition hover:text-green-300">Log in</Link>
-          </p>
-
-        </form>
-      </div>
-    </div>
+        ) : null}
+        <PasswordField id="confirmPassword" label="Confirm password" autoComplete="new-password" minLength={8} value={formData.confirmPassword} onChange={handleChange} />
+        <Alert>{error}</Alert>
+        <button type="submit" disabled={loading} className="btn-primary w-full py-3.5 text-base">{loading ? "Creating account…" : "Create account"}</button>
+        <p className="text-center text-xs text-muted">By continuing you agree to keep your login private. FinBuddy never asks for your UPI PIN or bank password.</p>
+        <p className="text-center text-sm text-muted">
+          Already have an account?{" "}
+          <Link to="/login" state={location.state} className="font-semibold text-brand hover:underline">Log in</Link>
+        </p>
+      </form>
+    </AuthShell>
   );
 }
 
